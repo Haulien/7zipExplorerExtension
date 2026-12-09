@@ -54,14 +54,25 @@ finally { $store.Close() }
 
 Stop-ExtensionHosts
 try {
+    # Any other version installs over the old one in place (-ForceUpdateFromAnyVersion
+    # covers going back to an older build). Only the same version must be removed first.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($Msix)
+    try {
+        $reader = New-Object System.IO.StreamReader($zip.GetEntry("AppxManifest.xml").Open())
+        $newVersion = [version]([xml]$reader.ReadToEnd()).Package.Identity.Version
+        $reader.Close()
+    } finally { $zip.Dispose() }
+
     $existing = Get-AppxPackage -Name "7ZipExplorerExtension" -ErrorAction SilentlyContinue
-    if ($existing) {
+    if ($existing -and [version]$existing.Version -eq $newVersion) {
         Write-Host "Removing installed version $($existing.Version)..."
-        Remove-AppxPackage -Package $existing.PackageFullName
+        try { Remove-AppxPackage -Package $existing.PackageFullName }
+        catch { Write-Warning "Couldn't remove $($existing.Version) ($($_.Exception.Message.Split([Environment]::NewLine)[0])). Installing anyway." }
         Start-Sleep -Seconds 2
     }
     Write-Host "Registering package..."
-    Add-AppxPackage -Path $Msix -ForceApplicationShutdown
+    Add-AppxPackage -Path $Msix -ForceApplicationShutdown -ForceUpdateFromAnyVersion
 }
 finally {
     if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) {
