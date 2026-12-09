@@ -7,6 +7,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdAddTo7z : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.CompressTo7z;
+
     protected override bool HasDynamicTitle => true;
 
     protected override string? GetDynamicTitle(IShellItemArray? psia) =>

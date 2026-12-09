@@ -7,6 +7,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdAddToArchive : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.Compress;
+
     protected override string? GetStaticTitle() => "Add to archive...";
 
     protected override int OnInvoke(IShellItemArray? psia)

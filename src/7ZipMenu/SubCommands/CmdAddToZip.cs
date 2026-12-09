@@ -7,6 +7,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdAddToZip : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.CompressToZip;
+
     protected override bool HasDynamicTitle => true;
 
     protected override string? GetDynamicTitle(IShellItemArray? psia) =>

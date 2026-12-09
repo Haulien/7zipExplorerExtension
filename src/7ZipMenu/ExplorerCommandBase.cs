@@ -19,6 +19,8 @@ internal abstract partial class ExplorerCommandBase : IExplorerCommand
     protected virtual string? GetIconResource() => null;
     protected virtual EXPCMDFLAGS GetCommandFlags() => EXPCMDFLAGS.ECF_DEFAULT;
     protected virtual EXPCMDSTATE GetCommandState(IShellItemArray? psia) => EXPCMDSTATE.ECS_ENABLED;
+    /// <summary>The item's bit in 7-Zip's own context menu settings (MenuFlags); 0 = always shown.</summary>
+    protected virtual uint MenuFlag => 0;
     protected virtual int OnInvoke(IShellItemArray? psia) => unchecked((int)0x80004001); // E_NOTIMPL
 
     private static IShellItemArray? WrapShellItemArray(nint ptr)
@@ -79,6 +81,11 @@ internal abstract partial class ExplorerCommandBase : IExplorerCommand
     {
         try
         {
+            if (MenuFlag != 0 && !SevenZipUtils.IsMenuItemEnabled(MenuFlag))
+            {
+                pCmdState = EXPCMDSTATE.ECS_HIDDEN;
+                return 0;
+            }
             var psia = WrapShellItemArray(psiItemArray);
             pCmdState = GetCommandState(psia);
             return 0;

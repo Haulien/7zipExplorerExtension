@@ -7,6 +7,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdOpenArchive : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.Open;
+
     protected override string? GetStaticTitle() => "Open archive";
 
     protected override string? GetIconResource()

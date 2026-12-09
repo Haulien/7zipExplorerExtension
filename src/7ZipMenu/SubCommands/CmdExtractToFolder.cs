@@ -8,6 +8,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdExtractToFolder : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.ExtractTo;
+
     protected override bool HasDynamicTitle => true;
 
     protected override string? GetDynamicTitle(IShellItemArray? psia)

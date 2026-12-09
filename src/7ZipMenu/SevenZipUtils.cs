@@ -133,6 +133,25 @@ internal static class SevenZipUtils
         return dir.Length == 0 ? string.Empty : dir + "7z.dll,0";
     }
 
+    /// <summary>
+    /// Whether 7-Zip's settings (7-Zip File Manager > Tools > Options > 7-Zip) show this
+    /// menu item. 7-Zip stores the ticked items as a bitmask in
+    /// HKCU\Software\7-Zip\Options\ContextMenu; when the value is missing, all are shown.
+    /// Read on every call so a change takes effect without restarting Explorer.
+    /// Reading HKCU is fine here: the worst a rogue value can do is hide menu items.
+    /// </summary>
+    public static bool IsMenuItemEnabled(uint flag)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\7-Zip\Options");
+            if (key?.GetValue("ContextMenu") is int value)
+                return ((uint)value & flag) != 0;
+        }
+        catch { }
+        return true;
+    }
+
     private static string? ReadRegistryString(RegistryKey root, string subKey, string valueName)
     {
         try

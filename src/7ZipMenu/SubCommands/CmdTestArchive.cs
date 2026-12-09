@@ -7,6 +7,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdTestArchive : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.Test;
+
     protected override string? GetStaticTitle() => "Test archive";
 
     protected override EXPCMDSTATE GetCommandState(IShellItemArray? psia) =>

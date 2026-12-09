@@ -8,6 +8,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdExtractFiles : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.Extract;
+
     protected override string? GetStaticTitle() => "Extract files...";
 
     protected override EXPCMDSTATE GetCommandState(IShellItemArray? psia) =>

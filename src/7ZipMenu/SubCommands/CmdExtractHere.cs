@@ -7,6 +7,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdExtractHere : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.ExtractHere;
+
     protected override string? GetStaticTitle() => "Extract Here";
 
     protected override EXPCMDSTATE GetCommandState(IShellItemArray? psia) =>

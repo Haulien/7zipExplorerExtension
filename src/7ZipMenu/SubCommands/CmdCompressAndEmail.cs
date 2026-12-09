@@ -7,6 +7,8 @@ namespace SevenZipMenu.SubCommands;
 [GeneratedComClass]
 internal partial class CmdCompressAndEmail : ExplorerCommandBase
 {
+    protected override uint MenuFlag => MenuFlags.CompressEmail;
+
     protected override string? GetStaticTitle() => "Compress and email...";
 
     protected override int OnInvoke(IShellItemArray? psia)
