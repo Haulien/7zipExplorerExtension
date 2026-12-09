@@ -15,6 +15,20 @@ $Msix = Join-Path $Here "7ZipExplorerExtension.msix"
 $CerPath = Join-Path $Here "7ZipExplorerExtension.cer"
 $Subject = "CN=7ZipExplorerExtension"
 
+# Explorer and a COM surrogate (dllhost.exe) keep 7ZipMenu.dll loaded, and
+# Remove-AppxPackage waits for them forever. Close them first.
+function Stop-ExtensionHosts {
+    Get-Process dllhost -ErrorAction SilentlyContinue | Where-Object {
+        try { $_.Modules.ModuleName -contains "7ZipMenu.dll" } catch { $false }
+    } | ForEach-Object {
+        Write-Host "Closing dllhost.exe ($($_.Id)) that has the extension loaded"
+        Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "Stopping Explorer (it restarts at the end)..."
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+}
+
 foreach ($p in $Msix, $CerPath) { if (-not (Test-Path $p)) { throw "Missing $p" } }
 
 $sevenZip = (Get-ItemProperty "HKLM:\SOFTWARE\7-Zip" -ErrorAction SilentlyContinue)
@@ -25,12 +39,6 @@ if (-not $sevenZip -and -not (Test-Path "$env:ProgramFiles\7-Zip\7zG.exe")) {
 $newCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($CerPath)
 if ($newCert.Subject -ne $Subject) { throw "Unexpected certificate subject: $($newCert.Subject)" }
 
-$existing = Get-AppxPackage -Name "7ZipExplorerExtension" -ErrorAction SilentlyContinue
-if ($existing) {
-    Write-Host "Removing installed version $($existing.Version)..."
-    Remove-AppxPackage -Package $existing.PackageFullName
-    Start-Sleep -Seconds 2
-}
 
 $store = New-Object System.Security.Cryptography.X509Certificates.X509Store("TrustedPeople", "LocalMachine")
 $store.Open("ReadWrite")
@@ -44,12 +52,22 @@ try {
 }
 finally { $store.Close() }
 
-Write-Host "Registering package..."
-Add-AppxPackage -Path $Msix
-
-Write-Host "Restarting Explorer..."
-Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-Start-Sleep -Seconds 2
-Start-Process explorer
+Stop-ExtensionHosts
+try {
+    $existing = Get-AppxPackage -Name "7ZipExplorerExtension" -ErrorAction SilentlyContinue
+    if ($existing) {
+        Write-Host "Removing installed version $($existing.Version)..."
+        Remove-AppxPackage -Package $existing.PackageFullName
+        Start-Sleep -Seconds 2
+    }
+    Write-Host "Registering package..."
+    Add-AppxPackage -Path $Msix -ForceApplicationShutdown
+}
+finally {
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) {
+        Write-Host "Starting Explorer..."
+        Start-Process explorer
+    }
+}
 
 Write-Host "Done. Right-click a file to see 7-Zip in the menu."

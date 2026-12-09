@@ -85,8 +85,23 @@ $signtoolExe = Join-Path $sdkBin "signtool.exe"
 
 Write-Host "Using SDK tools from: $sdkBin"
 
+# Explorer and a COM surrogate (dllhost.exe) keep 7ZipMenu.dll loaded, and
+# Remove-AppxPackage waits for them forever. Close them first.
+function Stop-ExtensionHosts {
+    Get-Process dllhost -ErrorAction SilentlyContinue | Where-Object {
+        try { $_.Modules.ModuleName -contains "7ZipMenu.dll" } catch { $false }
+    } | ForEach-Object {
+        Write-Host "Closing dllhost.exe ($($_.Id)) that has the extension loaded"
+        Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "Stopping Explorer (it restarts at the end)..."
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+}
+
 $existingPkg = Get-AppxPackage -Name "7ZipExplorerExtension" -ErrorAction SilentlyContinue
 if ($existingPkg) {
+    Stop-ExtensionHosts
     Write-Host "Removing existing package..."
     Remove-AppxPackage -Package $existingPkg.PackageFullName
     Start-Sleep -Seconds 2

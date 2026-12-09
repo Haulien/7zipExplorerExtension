@@ -6,8 +6,23 @@
 $ErrorActionPreference = "Stop"
 $PackageName = "7ZipExplorerExtension"
 
+# Explorer and a COM surrogate (dllhost.exe) keep 7ZipMenu.dll loaded, and
+# Remove-AppxPackage waits for them forever. Close them first.
+function Stop-ExtensionHosts {
+    Get-Process dllhost -ErrorAction SilentlyContinue | Where-Object {
+        try { $_.Modules.ModuleName -contains "7ZipMenu.dll" } catch { $false }
+    } | ForEach-Object {
+        Write-Host "Closing dllhost.exe ($($_.Id)) that has the extension loaded"
+        Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "Stopping Explorer (it restarts at the end)..."
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
+}
+
 $pkg = Get-AppxPackage -Name $PackageName -ErrorAction SilentlyContinue
 if ($pkg) {
+    Stop-ExtensionHosts
     Write-Host "Removing package: $($pkg.PackageFullName)"
     Remove-AppxPackage -Package $pkg.PackageFullName
     Write-Host "Package removed."
