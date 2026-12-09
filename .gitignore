@@ -466,3 +466,6 @@ FodyWeavers.xsd
 *.msm
 *.msp
 /sparse-package/
+
+# CI output
+/dist/
